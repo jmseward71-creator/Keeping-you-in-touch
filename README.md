@@ -33,7 +33,7 @@ https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-
 | Feature | On an ordinary website |
 |---|---|
 | Guides, practice, scam checker and game, problem fixing, notes, daily task, helper versions | Works |
-| Word sizes and Read aloud (if the device has a voice) | Works |
+| Word sizes, Read aloud, and Read pages aloud on every page (if the device has a voice for the language) | Works |
 | Press and talk (microphone) | Every page. Finds guides, and understands "next", "go back", "home", "read aloud", "bigger words" and "stop". Works in browsers with speech recognition, such as Chrome, Edge and Safari. Needs an https:// address |
 | Ten languages | Home page, main buttons and many guide titles. Steps are in English |
 | Ask a question | Off |
@@ -61,7 +61,7 @@ it. To switch them on here, a developer needs to add a small server that:
 | Languages | `js/languages.js` |
 | Help lines and page layouts | `js/app.js` |
 | Colours and sizes | `css/styles.css` |
-| Logo | Replace `logo.png`, keeping the same file name |
+| Logo | Replace `globe.png` (top of page) or `logo.png` (bottom), keeping the same file name |
 | Name and footer | `index.html` |
 | Free sample guide | `sample-spot-an-online-scam.pdf`, and `sample-1.png` to `sample-5.png` for its pages |
 

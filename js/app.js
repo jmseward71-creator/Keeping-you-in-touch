@@ -1,8 +1,15 @@
 // Pages, buttons and navigation. Loads last.
 
 const canSay='speechSynthesis'in window;
-const hush=()=>{if(canSay)speechSynthesis.cancel()};
-const speak=t=>{hush();const u=new SpeechSynthesisUtterance(t);u.lang=LV[S.lang]||'en-AU';u.rate=.85;speechSynthesis.speak(u)};
+let readTimer=0;
+const hush=()=>{clearTimeout(readTimer);if(canSay)speechSynthesis.cancel()};
+const noVoice=()=>{const k=(LV[S.lang]||'en').slice(0,2),v=speechSynthesis.getVoices();return v.length>0&&!v.some(x=>x.lang.slice(0,2)==k)};
+// Speech is sent in short pieces, because some browsers stop part way through a long one. English words on a page in another script use an English voice.
+const speak=t=>{hush();for(const l of t.split(/\n+/))for(const p of l.match(/[^.!?。！？।]+[.!?。！？।]*["”’)]*|[.!?]+/g)||[]){const w=p.trim();if(!/[\p{L}\p{N}]/u.test(w))continue;const u=new SpeechSynthesisUtterance(w);u.lang=/zh|zt|ar|el|hi|pa/.test(S.lang)&&!/[^\x00-\u024f\u2010-\u2027]/.test(w)?'en-AU':LV[S.lang]||'en-AU';u.rate=.85;speechSynthesis.speak(u)}};
+// Read pages aloud: while it is on, every page is read as it opens, and each new step as it appears.
+const pageText=step=>{const e=step&&($('.step')||$('#say')||$('#view .res'));if(e)return e.innerText;if(route()[0]=='home')return $('#about').innerText+'\n'+$('#homepage').innerText;return view.innerText+'\n'+[...view.querySelectorAll('img[alt]')].map(i=>i.alt).join('\n')};
+function readPage(step,tries=0){if(!canSay)return;clearTimeout(readTimer);readTimer=setTimeout(()=>{if(S.lang!='en'&&working&&tries<60)return readPage(step,tries+1);speak(pageText(step))},tries?500:300)}
+function loudUI(msg){const b=$('#loud');b.hidden=!canSay;b.setAttribute('aria-pressed',!!S.aloud);b.querySelector('span').textContent=msg||(S.aloud?'Turn off reading':'Read pages aloud');if(S.lang!='en')tr()}
 const sayBtn=canSay?'<button data-act="say">Read aloud</button>':'';
 const gLink=g=>`<li><a class="item" href="#guide-${g.id}">${g.t}${S.done.includes(g.id)?'<small>✓ Done</small>':''}</a></li>`;
 const devs=()=>`<div class="row" role="group" aria-label="My device">${Object.entries(DEV).map(([k,n])=>`<button data-dev="${k}" aria-pressed="${S.dev==k}" class="${S.dev==k?'chosen':''}">${n}</button>`).join('')}</div>`;
@@ -52,12 +59,12 @@ const verdict=()=>{const t=V.ticks,n=t.length;if(!n)return '<div class="res" sty
  return t.some(i=>i!=0&&i!=4)||n>1?'<div class="res bad"><h2>Stop. This is very likely a scam.</h2><p>Don’t reply, pay or press anything. Hang up or delete it. To check, ring the company or person on a number you already have.</p></div>':'<div class="res bad"><h2>Be careful. This is a warning sign.</h2><p>Don’t press anything yet. Ring the company or person on a number you already have, and ask if it is real.</p></div>'};
 
 const route=()=>{const h=location.hash.slice(1)||'home',[,a,b]=h.match(/^([a-z]+)-?(.*)$/)||[];return pages[a]?[a,b]:['home','']};
-let cur='',askOn=location.hash;
+let drawn=null,cur='',askOn=location.hash;
 function draw(focus){
- const [r,id]=route();hush();document.documentElement.style.fontSize=[100,112.5,137.5][S.size]+'%';
+ const [r,id]=route(),step=drawn==location.hash;if(focus||!S.aloud)hush();drawn=location.hash;if(S.aloud&&(focus||r=='spot'))readPage(step);document.documentElement.style.fontSize=[100,112.5,137.5][S.size]+'%';
  document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.size==S.size));
  document.documentElement.lang=LV[S.lang]||'en-AU';document.documentElement.dir=S.lang=='ar'?'rtl':'ltr';
- $('#up').hidden=/home|upgrade/.test(r);$('#home').hidden=r!='home';view.hidden=r=='home';
+ $('#up').hidden=/home|upgrade/.test(r);$('#about').hidden=$('#homepage').hidden=r!='home';view.hidden=r=='home';
  if(r=='home'){}
  else{view.innerHTML=pages[r](id);const gp=GR.find(x=>x[2].includes(id?r+'-'+id:r));if(gp)view.insertAdjacentHTML('afterbegin',`<p class="crumb"><a class="btn" href="#group-${gp[0]}"><span>Back</span><span style="font-weight:400">${gp[1]}</span></a></p>`);if(pic&&$('#pic'))$('#pic').append(pic);const m=HMAP[r];if(m)view.insertAdjacentHTML('beforeend',`<p class="foot"><a class="btn" href="#helper-${m===1?r:m}${/guide|topic|group/.test(r)&&id?'-'+id:''}">Helping someone? See the helper version</a></p>`)}
  if(r=='guide'){const g=G.find(g=>g.id==id);if(g){const n=stepsOf(g).length;if(V.step>=n){if(!S.done.includes(id))S.done.push(id);S.last=null}else S.last={id,step:V.step};save()}}
@@ -65,8 +72,8 @@ function draw(focus){
  const sw=$('.sw');if(sw)sw.addEventListener('scroll',()=>{if(sw.scrollLeft>sw.clientWidth*1.85)setTimeout(ok,500,V.p)});
  const hd=$('[data-hold]');if(hd){let t;const st=()=>{clearTimeout(t);hd.textContent='Keep holding…';t=setTimeout(ok,900,V.p)},en=()=>{clearTimeout(t);if(hd.isConnected)hd.textContent='Hold me'};
   hd.onpointerdown=st;hd.onpointerup=hd.onpointerleave=hd.onpointercancel=en;hd.oncontextmenu=e=>e.preventDefault();hd.onkeydown=e=>{if(!e.repeat&&/^( |Enter)$/.test(e.key)){e.preventDefault();st()}};hd.onkeyup=en}
- if(focus){const h=(r=='home'?$('#home'):view).querySelector('h1');h.focus({preventScroll:true});scrollTo(0,0)}
- micUI();tr();snap()}
+ if(focus){const h=(r=='home'?$('#homepage'):view).querySelector('h1');h.focus({preventScroll:true});scrollTo(0,0)}
+ micUI();loudUI();tr();snap()}
 function ok(at){if(at!==undefined&&at!==V.p)return;V.p++;const end=V.p>=(P[route()[1]]?.[2].length??0);draw(end);if(!end){const s=$('#say');if(s&&s.getBoundingClientRect().top<0)s.scrollIntoView()}}
 const snap=()=>window.claude?.hot?.snapshot?.(()=>({S,V:{...V,scr:null,cov:false},h:location.hash}));
 function nav(){hush();micStop();talkClear();stop=false;const k=location.hash;if(k!=cur){if(/ask$/.test(k)&&k!=askOn){askOn=k;V.q=V.ans='';V.raw=false}cur=k;const [r,id]=route();V.f=0;V.edit=V.more=false;pic=orig=V.scr=null;marks=[];V.cov=false;V.p=0;V.msg='';V.step=r=='guide'&&S.last?.id==id?S.last.step:0;if(r=='spot'){V.game=V.right=0;V.pick=null}}draw(true)}
@@ -77,17 +84,17 @@ async function ask(){const spoke=V.spoke;V.spoke=false;
  busy=true;$('#go').disabled=true;put('One moment. I’m thinking about your question…');
  try{const sample=await window.claude?.use?.('sample');
   if(!sample)put('Questions can’t be answered on this screen right now. Try “Show me how” under “Everyday life”, or ring Be Connected on 1300 795 897.');
-  else{const r=await sample(`${location.hash=='#helper-ask'?'You advise a family member, friend or carer who is helping an older person use technology. Address the helper. Give practical teaching tips that keep the older person in control and respected, and include one sentence the helper could say. Never suggest taking over accounts, sharing passwords or secretly watching the person.':'You help an older person who is new to technology.'} The older person uses: ${DEV[S.dev]}. Write your whole answer in ${LN[S.lang]}. Answer in plain, warm, respectful words without talking down. Use short sentences. If they need to do something, give at most 6 numbered steps, one action each, and describe what each button looks like. Explain any technical word. Plain text only: no markdown, asterisks or headings. Under 170 words. If the question might involve a scam, say so first and tell them not to pay, share codes or press links, and to ring the organisation on a number they already have. Never ask for passwords, PINs or card numbers. For a health or safety emergency tell them to ring emergency services (000 in Australia).\n\nTheir question: ${q}`,{onText:({text})=>put(text,1)});put(r.text+(r.truncated?'…':''),1);if(spoke&&canSay&&out())speak(r.text)}
+  else{const r=await sample(`${location.hash=='#helper-ask'?'You advise a family member, friend or carer who is helping an older person use technology. Address the helper. Give practical teaching tips that keep the older person in control and respected, and include one sentence the helper could say. Never suggest taking over accounts, sharing passwords or secretly watching the person.':'You help an older person who is new to technology.'} The older person uses: ${DEV[S.dev]}. Write your whole answer in ${LN[S.lang]}. Answer in plain, warm, respectful words without talking down. Use short sentences. If they need to do something, give at most 6 numbered steps, one action each, and describe what each button looks like. Explain any technical word. Plain text only: no markdown, asterisks or headings. Under 170 words. If the question might involve a scam, say so first and tell them not to pay, share codes or press links, and to ring the organisation on a number they already have. Never ask for passwords, PINs or card numbers. For a health or safety emergency tell them to ring emergency services (000 in Australia).\n\nTheir question: ${q}`,{onText:({text})=>put(text,1)});put(r.text+(r.truncated?'…':''),1);if((spoke||S.aloud)&&canSay&&out())speak(r.text)}
  }catch(e){put(e?.code=='rate_limited'?'Too many questions just now. Please wait a few minutes and try again.':'That didn’t work this time. Nothing is broken. Please press “Get my answer” again.')}
  busy=false;const g=$('#go');if(g)g.disabled=false;snap()}
-const act={mic(b){talk(b.dataset.for)},async cpmail(b){try{await navigator.clipboard.writeText(CONTACT.email);b.textContent='Copied'}catch(e){b.textContent='Copying isn’t allowed here'}},soon(){$('#soon').innerHTML='<p class="msg"><b>Plans aren’t open yet.</b> <span>Nothing has been charged.</span></p>'},nedit(){V.edit=true;draw(true)},nshow(){V.edit=!NF.some(([k])=>S.notes?.[k]);if(V.edit){$('#nmsg').innerHTML='<p>Write at least one note first.</p>';return}draw(true)},
+const act={aloud(){if(S.aloud){S.aloud=false;hush();save();loudUI();return}if(noVoice()){loudUI('This device has no voice for this language');return}S.aloud=true;save();loudUI();readPage()},mic(b){talk(b.dataset.for)},async cpmail(b){try{await navigator.clipboard.writeText(CONTACT.email);b.textContent='Copied'}catch(e){b.textContent='Copying isn’t allowed here'}},soon(){$('#soon').innerHTML='<p class="msg"><b>Plans aren’t open yet.</b> <span>Nothing has been charged.</span></p>'},nedit(){V.edit=true;draw(true)},nshow(){V.edit=!NF.some(([k])=>S.notes?.[k]);if(V.edit){$('#nmsg').innerHTML='<p>Write at least one note first.</p>';return}draw(true)},
  async ncopy(b){try{await navigator.clipboard.writeText(NF.filter(([k])=>S.notes?.[k]).map(([k,l])=>tx(l)+': '+S.notes[k]).join('\n'));b.textContent='Copied. Now paste it in a message'}catch(e){b.textContent='Copying isn’t allowed here'}},
  tdone(){S.td={n:(S.td?.n||0)+1,d:day()};V.more=false;save();draw(true)},tmore(){V.more=true;draw(true)},tskip(){const x=TD.splice((S.td?.n||0)%TD.length,1)[0];TD.push(x);draw(true)},explain,undo(){marks.pop();paint()},fyes(){V.f=-1;draw(true)},fno(){V.f++;draw(true)},fback(){V.f--;draw(true)},fagain(){V.f=0;draw(true)},retry(){stop=false;tr()},next(){V.step++;draw(true)},back(){V.step--;draw(true)},again(){V.step=0;draw(true)},pagain(){V.p=0;V.msg='';draw(true)},gagain(){V.game=V.right=0;V.pick=null;draw(true)},gnext(){V.game++;V.pick=null;draw(true)},ask,
  say(b){const k=(LV[S.lang]||'en').slice(0,2),vs=speechSynthesis.getVoices();if(vs.length&&!vs.some(v=>v.lang.slice(0,2)==k)){b.textContent='This device has no voice for this language';return}const e=$('.step')||$('#say')||$('#ans');if(!e||e.hidden)return speak(tx('Type your question, then press Get my answer.'));if(speechSynthesis.speaking)hush();else speak(e.innerText)},
  async copy(b){const g=G.find(g=>g.id==route()[1].replace('guide-','')),t=tx(g.t)+'\n\n'+stepsOf(g).map((s,i)=>`${i+1}. ${tx(s[0])}. ${tx(s[1])}`).join('\n');try{await navigator.clipboard.writeText(t);b.textContent='Copied. Now paste it in a message'}catch(e){b.textContent='Copying isn’t allowed here'}}};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.size){S.size=+d.size;save();draw()}
- else if(d.dev){S.dev=d.dev;if(route()[0]=='guide')V.step=0;V.f=0;save();draw();$(`[data-dev=${d.dev}]`)?.focus()}
+ else if(d.dev){S.dev=d.dev;if(route()[0]=='guide')V.step=0;V.f=0;save();draw();if(S.aloud)readPage(true);$(`[data-dev=${d.dev}]`)?.focus()}
  else if(d.q){V.q=tx(d.q);$('#q').value=V.q;$('#q').scrollIntoView({block:'center'});ask()}
  else if(d.pick){V.pick=+d.pick;if(V.pick===M[V.game][2])V.right++;draw()}
  else if(d.plan){V.plan=d.plan;draw();$(`[data-plan=${d.plan}]`).focus()}
@@ -101,7 +108,7 @@ document.addEventListener('input',e=>{const t=e.target;
  else if(t.id=='wf')$('#wl').innerHTML=wl(t.value);
  else if(t.id=='find')showFound(t.value);
  else if(t.id=='said'){tOpen=true;showSaid()}
- else if(t.dataset.sign){const i=+t.dataset.sign;V.ticks=t.checked?[...V.ticks,i]:V.ticks.filter(x=>x!=i);$('#res').innerHTML=verdict();snap()}});
+ else if(t.dataset.sign){const i=+t.dataset.sign;V.ticks=t.checked?[...V.ticks,i]:V.ticks.filter(x=>x!=i);$('#res').innerHTML=verdict();if(S.aloud)readTimer=(clearTimeout(readTimer),setTimeout(()=>{const e=$('#res');if(e)speak(e.innerText)},700));snap()}});
 document.addEventListener('change',e=>{if(e.target.id=='file')load(e.target.files[0]);if(e.target.id=='cov')V.cov=e.target.checked});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='said'&&!command(e.target.value))showSaid();if(e.key=='Enter'&&e.target.id=='pmsg')$('[data-need]').click()});
 addEventListener('hashchange',nav);
@@ -122,22 +129,24 @@ function showFound(v){const f=v.trim();$('#tiles').hidden=!!f;$('#found').innerH
 act.askit=b=>{V.q=$('#'+b.dataset.from).value.trim();askOn='#ask';if(location.hash=='#ask')draw(true);else location.hash='ask'};
 // The talk bar on every page. Short commands move around; anything else searches the guides.
 let tOpen=false;
-function talkUI(){const own=route()[0]=='home'||!!$('#q');$('#talk').hidden=own;const b=$('#tbtn'),on=earOn&&earFor=='said',has=!!$('#said').value.trim();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'I’m listening. Press to stop':'Press and talk';$('#tbox').hidden=!(on||has||tOpen);$('#thint').hidden=!!earMode;$('#tmsg').textContent=earFor=='said'?earNote:''}
+const spot=()=>route()[0]=='home'?'find':$('#q')?'q':'said';function talkUI(){const id=spot(),b=$('#tbtn'),has=!!$('#said').value.trim(),box=id=='said'&&((earOn&&earFor=='said')||has||tOpen),note=id=='q'?'':earNote;b.classList.toggle('on',earOn);b.setAttribute('aria-pressed',earOn);b.querySelector('span').textContent=earOn?'I’m listening. Press to stop':'Press and talk';$('#tbox').hidden=!box;$('#thint').hidden=!!earMode||!tOpen;$('#tmsg').textContent=note;$('#talk').hidden=!(box||note||(tOpen&&!earMode))}
 function talkClear(){tOpen=false;earNote='';$('#said').value='';$('#tfound').innerHTML='';talkUI()}
 function showSaid(){const f=$('#said').value.trim();$('#tfound').innerHTML=f?results(f,'said'):'';talkUI();if(S.lang!='en')tr()}
 act.tclose=()=>{talkClear();$('#tbtn').focus()};
-act.talkbar=()=>{if(earMode){if(!earOn){$('#said').value='';$('#tfound').innerHTML=''}talk('said')}else{tOpen=true;earFor='said';talkUI();$('#said').focus();if(S.lang!='en')tr()}};
-const press=q=>{const e=view.querySelector(q);if(e)e.click();return !!e};
+act.talkbar=()=>{const id=spot();if(earMode){if(id=='said'&&!earOn){$('#said').value='';$('#tfound').innerHTML=''}talk(id)}else{tOpen=true;earFor=id;talkUI();$('#'+id).focus();if(S.lang!='en')tr()}};
+const press=q=>{if(view.hidden)return false;const e=view.querySelector(q);if(e)e.click();return !!e};
 const CMD=[[['next','next step','next one','next page','continue','carry on','not yet','no not yet','no'],()=>press('[data-act=next]')||press('[data-act=fno]')||press('[data-act=gnext]')],
 [['yes','yes it works','yes it works now','it works now','fixed'],()=>press('[data-act=fyes]')],
 [['back','go back','back one','previous','previous step','last step'],()=>press('[data-act=back]')||press('[data-act=fback]')||press('.crumb a')||(history.back(),true)],
 [['home','go home','home page','main page','go to home','start again'],()=>{location.hash='home';return true}],
-[['read aloud','read it','read this','read it to me','read this to me','read it aloud'],()=>press('[data-act=say]')],
+[['read aloud','read it','read this','read it to me','read this to me','read it aloud'],()=>press('[data-act=say]')||(readPage(),true)],
+[['read pages aloud','read everything','read everything aloud','read every page','turn on reading'],()=>{if(!S.aloud)act.aloud();return true}],
+[['turn off reading','stop reading pages','stop reading aloud'],()=>{if(S.aloud)act.aloud();return true}],
 [['stop','stop reading','be quiet','quiet'],()=>{hush();return true}],
 [['bigger','bigger words','make it bigger','bigger letters','make the words bigger'],()=>{if(S.size>1)return false;S.size++;save();draw();return true}],
 [['smaller','smaller words','make it smaller','smaller letters'],()=>{if(S.size<1)return false;S.size--;save();draw();return true}],
 [['language','change language','change the language'],()=>{location.hash='language';return true}]];
-const LOC=[['Next step',0],['Back',2],['Home',3],['Read aloud',4],['Language',8]];
+const LOC=[['Next step',0],['Back',2],['Home',3],['Read aloud',4],['Language',10]];
 function command(t){const f=norm(t).replace(/[.,?!。？！،؟]/g,'').replace(/^(please|ok|okay) | (please|thanks|thank you)$/g,'').trim();let i=CMD.findIndex(c=>c[0].includes(f));if(i<0&&S.lang!='en'){const l=LOC.find(l=>norm(tx(l[0]))==f);if(l)i=l[1]}if(i<0||!CMD[i][1]())return false;talkClear();return true}
 
 // ---- Press and talk. Inside Claude the words come from Claude's dictation. On an ordinary website the browser listens.
@@ -147,7 +156,7 @@ function micUI(){talkUI();document.querySelectorAll('.micbox').forEach(x=>{const
 function hear(t,done){const e=$('#'+earFor);if(!e)return;const full=earBase+t.replace(/^\s+/,'');e.value=earFor!='q'?full.replace(/[.?!。？！]+\s*$/,''):full;if(earFor=='said'){talkUI();return}if(earFor=='q'||done)e.dispatchEvent(new Event('input',{bubbles:true}))}
 function micEnd(bad){clearTimeout(earTimer);if(!earOn&&!bad)return;const got=!!earText.trim();earOn=false;
  earNote=bad=='off'?'The microphone isn’t available here. You can type instead.':bad||!got?'I didn’t hear any words. Try again, or type instead.':'';
- if(got){hear(earText,true);if(earFor=='q')V.spoke=true}micUI();if(got&&earFor=='said'&&!command($('#said').value))showSaid();if(got&&earFor=='find')$('#found').scrollIntoView({block:'nearest'})}
+ if(got){hear(earText,true);if(earFor=='q')V.spoke=true}micUI();if(got&&earFor=='said'&&!command($('#said').value)){showSaid();if(S.aloud)speak($('#tfound').innerText)}if(got&&earFor=='find'&&command($('#find').value)){$('#find').value='';showFound('');return}if(got&&earFor=='find'&&S.aloud)speak($('#found').innerText);if(got&&earFor=='find')$('#found').scrollIntoView({block:'nearest'})}
 function micStop(){clearTimeout(earTimer);if(!earOn)return;if(earMode=='claude')ear.stop().catch(()=>{});else try{ear.stop()}catch(e){}}
 const rest=ms=>{clearTimeout(earTimer);earTimer=setTimeout(micStop,ms)};
 function talk(id){if(earOn){micStop();return}hush();earFor=id;earText='';earNote='';earBase=id=='q'&&V.q.trim()?V.q.trim()+' ':'';earOn=true;const language=S.lang=='en'?'en':LV[S.lang];
