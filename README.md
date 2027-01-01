@@ -36,6 +36,7 @@ https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-
 | Word sizes, Read aloud, and Read pages aloud on every page (if the device has a voice for the language) | Works |
 | Press and talk (microphone) | Every page. Finds guides, and understands "next", "go back", "home", "read aloud", "bigger words" and "stop". Works in browsers with speech recognition, such as Chrome, Edge and Safari. Needs an https:// address |
 | Ten languages | Home page, main buttons and many guide titles. Steps are in English |
+| Password and MFA dashboard | Works. Saves only ticks, never passwords |
 | Ask a question | Off |
 | What is this on my screen? | Off, but still shows how to take a screenshot |
 | Subscriptions | Page is there. Needs prices and payment links |
@@ -85,6 +86,9 @@ Word size, language, progress and "My important notes" are saved only in the
 visitor's own browser. The page loads its typeface from Google Fonts.
 When someone uses Press and talk, their browser turns the sound into words. It may
 send the sound to the browser's maker to do this, so say so in your privacy page.
+
+Do not add a page that stores passwords. Browser storage on a website is not a safe
+place for them. The dashboard sends people to their own device's password manager.
 
 ## Licence
 

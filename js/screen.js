@@ -3,7 +3,7 @@
 // ---- What is this on my screen? The picture stays in memory, and goes to Claude only when they press Explain.
 let pic=null,orig=null,marks=[];
 const VR={SCAM:['bad','Stop. This looks like a scam.'],CAREFUL:['bad','Be careful. Check before you do anything.'],OK:['ok','I can’t see any warning signs.'],UNREADABLE:['','I can’t read this picture well.']};
-const resBox=()=>{const x=V.scr;return !x?'':x.m?`<p class="msg">${x.m}</p>`:`<div class="res ${VR[x.v][0]}"><h2>${VR[x.v][1]}</h2><p data-raw style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.t)}</p></div>${x.v=='SCAM'||x.v=='CAREFUL'?'<p class="row"><a class="btn main" href="#scam">What to do about scams</a><a class="btn" href="#help">Talk to a real person</a></p>':''}<p>This is an AI’s opinion, and it can be wrong. If money or passwords are involved, check with a person first.</p>`};
+const resBox=()=>{const x=V.scr;return !x?'':x.m?`<p class="msg">${x.m}</p>`:`<div class="res ${VR[x.v][0]}"><h2>${VR[x.v][1]}</h2><p data-raw style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.t)}</p></div>${x.v=='SCAM'||x.v=='CAREFUL'?'<p class="row"><a class="btn main" href="#scam">What to do about scams</a><a class="btn" href="#help">Website Contacts</a></p>':''}<p>This is an AI’s opinion, and it can be wrong. If money or passwords are involved, check with a person first.</p>`};
 const putScr=x=>{V.scr=x;const o=$('#scr');if(o)o.innerHTML=resBox()};
 function paint(){if(!pic)return;const c=pic.getContext('2d');c.drawImage(orig,0,0);c.strokeStyle='#000';c.lineCap=c.lineJoin='round';c.lineWidth=Math.max(pic.width,pic.height)/16;for(const m of marks){c.beginPath();c.moveTo(m[0][0],m[0][1]);for(const p of m)c.lineTo(p[0]+.1,p[1]);c.stroke()}}
 async function load(file){
