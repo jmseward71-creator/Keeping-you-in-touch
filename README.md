@@ -1,7 +1,12 @@
-# Keeping You in Touch
+# Keeping You in Touch: locked version (demonstration)
 
 A large-print web app that helps seniors use phones, computers and online apps.
 Owned and operated by Interactive Communications.
+
+**This version is a demonstration of free and subscriber access.** The bar at the
+top switches between a free visitor and a subscriber. The sign-in and payment are
+pretend. Nothing is really locked: every guide is in these files, so anyone who has
+them can read everything. Do not sell subscriptions with this version.
 
 It is plain HTML, CSS and JavaScript. There is nothing to install or build.
 
@@ -11,7 +16,7 @@ Double-click `index.html`. It opens in your browser.
 
 ## Put it on GitHub
 
-1. Sign in at github.com and create a new repository, for example `keeping-you-in-touch`.
+1. Sign in at github.com and create a new repository, for example `keeping-you-in-touch-locked`. Keep it separate from your main one.
 2. On the new repository's page, choose **uploading an existing file**.
 3. Drag in everything that is inside this folder: `index.html`, `README.md`, the pictures, the sample PDF, and the `css` and `js` folders.
 4. Press **Commit changes**.
@@ -35,7 +40,7 @@ https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-
 | Guides, practice, scam checker and game, problem fixing, notes, daily task, helper versions | Works |
 | Word sizes, Read aloud, and Read pages aloud on every page (if the device has a voice for the language) | Works |
 | Press and talk (microphone) | Every page. Finds guides, and understands "next", "go back", "home", "read aloud", "bigger words" and "stop". Works in browsers with speech recognition, such as Chrome, Edge and Safari. Needs an https:// address |
-| Ten languages | Home page, main buttons and many guide titles. Steps are in English |
+| Ten languages | Home page, main buttons and many guide titles. Steps, padlock labels and the sign-in page are in English |
 | Password and MFA dashboard | Works. Saves only ticks, never passwords |
 | Ask a question | Off |
 | What is this on my screen? | Off, but still shows how to take a screenshot |
@@ -49,11 +54,29 @@ it. To switch them on here, a developer needs to add a small server that:
 - answers the calls now made through `window.claude` in `js/app.js`,
   `js/screen.js` and `js/languages.js`.
 
+## Free and locked
+
+`js/access.js` decides. `FREE` lists the starter guides, and `SAFE` lists safety
+guides that sit in other groups. Add a guide's short name from `js/guides.js` to
+`FREE` to open it to everyone. Practice screens are all locked.
+
+To make the lock real, you need:
+
+1. A Stripe account for payments, and a membership service such as Memberstack for sign-in.
+2. A developer to connect `isMember()` in `js/access.js` to that service and replace the
+   pretend buttons (`pvfree`, `pvsub` and `pvpaid` in `js/app.js`).
+3. The locked guides moved out of `js/guides.js` and `js/practice.js`, so they are sent
+   only to people who have paid.
+4. A web host that allows business use, and a private repository. Old versions stay in a
+   public repository's history, so do not put guides you plan to sell in one.
+5. The preview bar in `index.html` removed, along with the line that says `noindex`.
+
 ## Where to change things
 
 | To change | Edit |
 |---|---|
 | Subscription prices and payment links | `js/plans.js` |
+| What is free and what is locked | `js/access.js` |
 | Guides and topics | `js/guides.js` |
 | Practice screens, scam game, app list, tech words | `js/practice.js` |
 | Everyday problems | `js/problems.js` |
